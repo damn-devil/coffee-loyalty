@@ -54,7 +54,7 @@ let db = null;
 
 async function initDatabase() {
   const SQL = await initSqlJs({
-    locateFile: (file) => `https://unpkg.com/sql.js@${require('sql.js/package.json').version}/dist/${file}`,
+    wasmBinary: fs.readFileSync(path.join(__dirname, 'node_modules', 'sql.js', 'dist', 'sql-wasm.wasm')),
   });
 
   let existingDb = null;
