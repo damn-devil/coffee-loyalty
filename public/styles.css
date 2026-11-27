@@ -1,0 +1,492 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --coffee-brown: #6f4e37;
+  --coffee-dark: #3e2723;
+  --coffee-light: #d7ccc8;
+  --cream: #fff8f0;
+  --accent: #8d6e63;
+  --green: #4caf50;
+  --red: #f44336;
+  --text: #3e2723;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: linear-gradient(135deg, #fff8f0 0%, #efe1d4 100%);
+  min-height: 100vh;
+  color: var(--text);
+  line-height: 1.6;
+}
+
+.container {
+  max-width: 500px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+/* Навигация */
+.nav {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.nav a {
+  text-decoration: none;
+  color: var(--coffee-dark);
+  font-weight: 600;
+  padding: 10px 20px;
+  border-radius: 25px;
+  background: rgba(255, 255, 255, 0.6);
+  transition: all 0.3s;
+}
+
+.nav a:hover,
+.nav a.active {
+  background: var(--coffee-brown);
+  color: white;
+}
+
+/* Карточки */
+.card {
+  background: white;
+  border-radius: 24px;
+  padding: 30px;
+  box-shadow: 0 10px 30px rgba(62, 39, 35, 0.15);
+  margin-bottom: 30px;
+  border: 3px solid var(--coffee-light);
+}
+
+.card h1 {
+  color: var(--coffee-dark);
+  text-align: center;
+  margin-bottom: 10px;
+  font-size: 28px;
+}
+
+.card h2 {
+  color: var(--coffee-brown);
+  text-align: center;
+  margin-bottom: 25px;
+  font-size: 20px;
+}
+
+.card p {
+  text-align: center;
+  color: #666;
+  margin-bottom: 25px;
+}
+
+/* QR код */
+.qr-container {
+  text-align: center;
+  margin: 30px 0;
+}
+
+.qr-image {
+  width: 200px;
+  height: 200px;
+  background: white;
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border: 2px solid var(--coffee-light);
+}
+
+.qr-hint {
+  margin-top: 12px;
+  font-size: 14px;
+  color: #888;
+}
+
+/* Карта печатей */
+.stamp-card {
+  background: var(--cream);
+  border-radius: 20px;
+  padding: 25px;
+  margin-top: 30px;
+  border: 2px dashed var(--coffee-light);
+}
+
+.stamp-card h3 {
+  text-align: center;
+  color: var(--coffee-dark);
+  margin-bottom: 20px;
+  font-size: 22px;
+}
+
+.stamps {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.stamp {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #e0e0e0;
+  border: 2px solid var(--coffee-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  transition: all 0.3s ease;
+}
+
+.stamp.filled {
+  background: var(--coffee-brown);
+  border-color: var(--coffee-dark);
+  color: white;
+  transform: scale(1.1);
+  box-shadow: 0 4px 12px rgba(62, 39, 35, 0.3);
+}
+
+.stamp.empty {
+  color: #bbb;
+}
+
+.stamp.progress {
+  background: linear-gradient(135deg, #8d6e63 0%, #d7ccc8 100%);
+  border-color: var(--coffee-brown);
+  color: white;
+}
+
+.stamp-count {
+  text-align: center;
+  font-size: 18px;
+  color: var(--coffee-dark);
+  font-weight: 600;
+  margin-bottom: 15px;
+}
+
+/* Бесплатный кофе */
+.free-badge {
+  display: inline-block;
+  background: var(--green);
+  color: white;
+  padding: 8px 20px;
+  border-radius: 20px;
+  font-weight: 700;
+  margin-bottom: 15px;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+/* Формы */
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+  color: var(--coffee-dark);
+}
+
+.form-group input {
+  width: 100%;
+  padding: 12px 16px;
+  border: 2px solid var(--coffee-light);
+  border-radius: 12px;
+  font-size: 16px;
+  transition: border-color 0.3s;
+}
+
+.form-group input:focus {
+  outline: none;
+  border-color: var(--coffee-brown);
+}
+
+.btn {
+  width: 100%;
+  padding: 14px;
+  background: var(--coffee-brown);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.btn:hover {
+  background: var(--coffee-dark);
+  transform: translateY(-2px);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+.btn.secondary {
+  background: var(--accent);
+}
+
+.btn.secondary:hover {
+  background: #795548;
+}
+
+/* Сообщения */
+.message {
+  padding: 12px 16px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  text-align: center;
+  font-weight: 600;
+  display: none;
+}
+
+.message.success {
+  background: #e8f5e9;
+  color: #2e7d32;
+  border: 1px solid #c8e6c9;
+}
+
+.message.error {
+  background: #ffebee;
+  color: #c62828;
+  border: 1px solid #ffcdd2;
+}
+
+.message.info {
+  background: #e3f2fd;
+  color: #1565c0;
+  border: 1px solid #bbdefb;
+}
+
+/* Сканер */
+.scanner-container {
+  text-align: center;
+}
+
+#reader {
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto 20px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 3px solid var(--coffee-light);
+  box-shadow: 0 8px 24px rgba(62, 39, 35, 0.2);
+}
+
+.scanner-hint {
+  margin-bottom: 20px;
+  font-size: 14px;
+  color: #666;
+}
+
+/* Результат сканирования */
+.scan-result {
+  margin-top: 25px;
+  padding: 20px;
+  border-radius: 16px;
+  background: white;
+  border: 2px solid var(--coffee-light);
+  display: none;
+}
+
+.scan-result.show {
+  display: block;
+  animation: slideIn 0.4s ease;
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.scan-result h3 {
+  margin-bottom: 10px;
+  color: var(--coffee-dark);
+}
+
+.scan-user {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 15px;
+  color: var(--coffee-brown);
+}
+
+/* Стили для печатей в результате */
+.result-stamps {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 15px 0;
+}
+
+.result-stamp {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #e0e0e0;
+  border: 2px solid var(--coffee-light);
+}
+
+.result-stamp.filled {
+  background: var(--coffee-brown);
+  border-color: var(--coffee-dark);
+}
+
+/* Карта в стиле Apple Wallet */
+.wallet-card {
+  background: linear-gradient(135deg, #d7ccc8 0%, #efe1d4 100%);
+  border-radius: 20px;
+  padding: 24px 20px;
+  margin: 25px 0;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(62, 39, 35, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.wallet-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--coffee-brown);
+}
+
+.wallet-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.wallet-logo {
+  font-size: 32px;
+}
+
+.wallet-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--coffee-dark);
+}
+
+.wallet-body {
+  text-align: center;
+}
+
+.wallet-stamps-label {
+  font-size: 13px;
+  color: #666;
+  margin-bottom: 10px;
+  display: block;
+}
+
+.wallet-stamps-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.wallet-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #e0e0e0;
+  border: 1px solid #ccc;
+}
+
+.wallet-dot.filled {
+  background: var(--coffee-brown);
+  border-color: var(--coffee-dark);
+  box-shadow: 0 0 8px rgba(111, 78, 55, 0.4);
+}
+
+.wallet-dot.progress {
+  background: linear-gradient(135deg, var(--coffee-brown) 50%, #d7ccc8 50%);
+  border-color: var(--coffee-brown);
+}
+
+.wallet-counter {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--coffee-dark);
+  margin-bottom: 12px;
+}
+
+.wallet-free {
+  display: inline-block;
+  background: var(--green);
+  color: white;
+  padding: 6px 16px;
+  border-radius: 16px;
+  font-size: 13px;
+  font-weight: 700;
+  animation: pulse 2s infinite;
+}
+
+.wallet-footer {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.wallet-name {
+  font-weight: 700;
+  color: var(--coffee-dark);
+  font-size: 15px;
+}
+
+.wallet-hint {
+  font-size: 12px;
+  color: #888;
+}
+
+/* Адаптив */
+@media (max-width: 480px) {
+  .container {
+    padding: 12px;
+  }
+  .card {
+    padding: 20px;
+  }
+  .qr-image {
+    width: 160px;
+    height: 160px;
+  }
+  .nav {
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+  }
+}
+
+/* Утилиты */
+.hidden {
+  display: none !important;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.mt-20 {
+  margin-top: 20px;
+}

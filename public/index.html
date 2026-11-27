@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Кофейня — Карта лояльности</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <nav class="nav">
+      <a href="#" class="active">Моя карта</a>
+      <a href="/scanner">Для баристы</a>
+    </nav>
+
+    <div class="card">
+      <h1>☕ Кофейня</h1>
+      <p>Покажите этот экран баристе, чтобы получить печать</p>
+
+      <div id="message" class="message"></div>
+
+      <!-- Регистрация -->
+      <div id="auth-section">
+        <h2>Регистрация</h2>
+        <div class="form-group">
+          <label for="name">Ваше имя</label>
+          <input type="text" id="name" placeholder="Иван">
+        </div>
+        <div class="form-group">
+          <label for="phone">Телефон (опционально)</label>
+          <input type="tel" id="phone" placeholder="+7 999 123-45-67">
+        </div>
+        <button class="btn" onclick="register()">Зарегистрироваться</button>
+      </div>
+
+      <!-- Карта клиента (после регистрации) -->
+      <div id="card-section" class="hidden">
+        <div class="qr-container">
+          <img id="qr-image" class="qr-image" alt="QR код">
+          <div class="qr-hint">Бариста сканирует этот QR-код</div>
+        </div>
+
+        <!-- Карта в стиле Apple Wallet -->
+        <div class="wallet-card" id="wallet-card">
+          <div class="wallet-header">
+            <div class="wallet-logo">☕</div>
+            <div class="wallet-title">Карта лояльности</div>
+          </div>
+          <div class="wallet-body">
+            <div class="wallet-stamps">
+              <div class="wallet-stamps-label">Печати</div>
+              <div class="wallet-stamps-dots" id="wallet-stamps-dots"></div>
+            </div>
+            <div class="wallet-counter">
+              <span id="wallet-stamps-val">0</span> из <span id="wallet-stamps-total">6</span>
+            </div>
+            <div id="wallet-free" class="wallet-free hidden">
+              🎁 7-й кофе бесплатно!
+            </div>
+          </div>
+          <div class="wallet-footer">
+            <div class="wallet-name" id="wallet-name">Клиент</div>
+            <div class="wallet-hint">Покажите баристе</div>
+          </div>
+        </div>
+
+        <div id="free-badge" class="free-badge hidden">
+          🎁 У вас есть бесплатный кофе!
+        </div>
+
+        <div class="wallet-actions mt-20" style="display:flex; gap:10px;">
+          <button class="btn secondary" onclick="refreshCard()" style="flex:1;">Обновить</button>
+          <button class="btn" onclick="addToAppleWallet()" style="flex:1;">
+            📱 Добавить в Apple Wallet
+          </button>
+        </div>
+
+        <p id="apple-note" style="text-align:center; font-size:12px; color:#999; margin-top:10px; display:none;">
+          Для работы в реальном Apple Wallet нужен Apple Developer аккаунт и подписанный .pkpass файл.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Данные текущего пользователя (хранятся в памяти страницы)
+    let currentUser = null;
+
+    // Элементы DOM
+    const authSection = document.getElementById('auth-section');
+    const cardSection = document.getElementById('card-section');
+    const messageEl = document.getElementById('message');
+
+    function showMessage(text, type = 'info') {
+      messageEl.textContent = text;
+      messageEl.className = `message ${type}`;
+      messageEl.style.display = 'block';
+      setTimeout(() => { messageEl.style.display = 'none'; }, 4000);
+    }
+
+    // Регистрация нового клиента
+    async function register() {
+      const name = document.getElementById('name').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+
+      if (!name) {
+        showMessage('Введите имя', 'error');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, phone }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          showMessage(data.error || 'Ошибка регистрации', 'error');
+          return;
+        }
+
+        currentUser = data;
+        authSection.style.display = 'none';
+        cardSection.classList.remove('hidden');
+        loadCard(data.qr_token);
+        showMessage('Регистрация успешна! Покажите QR баристе.', 'success');
+      } catch (err) {
+        showMessage('Ошибка соединения с сервером', 'error');
+      }
+    }
+
+    // Загрузить карту, QR и pass (Apple Wallet данные)
+    async function loadCard(token) {
+      try {
+        const [cardRes, qrRes, passRes] = await Promise.all([
+          fetch(`/api/card/${token}`),
+          fetch(`/api/qr/${token}`),
+          fetch(`/api/pass/${token}`),
+        ]);
+
+        const card = await cardRes.json();
+        const qr = await qrRes.json();
+        const passData = await passRes.json();
+
+        // QR картинка
+        document.getElementById('qr-image').src = qr.qr_data_url;
+
+        // Печати (обычный вид)
+        renderStamps(card.stamps, card.has_free_coffee);
+        document.getElementById('stamps-val').textContent = card.stamps;
+        document.getElementById('stamp-count').textContent = `Печатей: ${card.stamps}/6`;
+
+        // Печати (Apple Wallet стиль)
+        renderWalletStamps(card.stamps, card.has_free_coffee);
+
+        // Бесплатный кофе
+        const freeBadge = document.getElementById('free-badge');
+        const walletFree = document.getElementById('wallet-free');
+        if (card.has_free_coffee) {
+          freeBadge.classList.remove('hidden');
+          walletFree.classList.remove('hidden');
+        } else {
+          freeBadge.classList.add('hidden');
+          walletFree.classList.add('hidden');
+        }
+
+        // Примечание о Apple Wallet
+        const appleNote = document.getElementById('apple-note');
+        if (passData.note) {
+          appleNote.style.display = 'block';
+        }
+
+      } catch (err) {
+        showMessage('Ошибка загрузки карты', 'error');
+      }
+    }
+
+    // Отрисовать печати (обычный вид, 6 штук)
+    function renderStamps(stamps, hasFree) {
+      const container = document.getElementById('stamps');
+      container.innerHTML = '';
+
+      const needed = 6;
+      for (let i = 1; i <= needed; i++) {
+        const stamp = document.createElement('div');
+        stamp.className = 'stamp';
+        if (i <= stamps) {
+          stamp.classList.add('filled');
+          stamp.textContent = '✓';
+        } else if (i === stamps + 1 && stamps < needed) {
+          stamp.classList.add('progress');
+          stamp.textContent = '';
+        } else {
+          stamp.classList.add('empty');
+          stamp.textContent = '';
+        }
+        container.appendChild(stamp);
+      }
+    }
+
+    // Отрисовать печати в стиле Apple Wallet (точки)
+    function renderWalletStamps(stamps, hasFree) {
+      const container = document.getElementById('wallet-stamps-dots');
+      container.innerHTML = '';
+
+      const needed = 6;
+      for (let i = 1; i <= needed; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'wallet-dot';
+        if (i <= stamps) {
+          dot.classList.add('filled');
+        } else if (i === stamps + 1 && stamps < needed && !hasFree) {
+          dot.classList.add('progress');
+        }
+        container.appendChild(dot);
+      }
+
+      document.getElementById('wallet-stamps-val').textContent = Math.min(stamps, needed);
+      document.getElementById('wallet-stamps-total').textContent = needed;
+      document.getElementById('wallet-name').textContent = currentUser ? currentUser.name : 'Клиент';
+    }
+
+    // Обновить карту (перезагрузить данные)
+    async function refreshCard() {
+      if (!currentUser) return;
+      loadCard(currentUser.qr_token);
+    }
+
+    // Добавить в Apple Wallet
+    async function addToAppleWallet() {
+      if (!currentUser) return;
+
+      try {
+        const res = await fetch(`/api/pass/${currentUser.qr_token}`);
+        const data = await res.json();
+
+        if (data.pass) {
+          // Показываем данные паса (для разработки / тестирования)
+          // В реальном проекте здесь нужно скачать подписанный .pkpass файл
+          // и открыть его через window.location.href = 'path.pkpass'
+          // или использовать Apple Wallet API (Push notifications)
+
+          showMessage(
+            'Данные карты готовы. Для добавления в настоящий Apple Wallet нужен подписанный .pkpass файл (Apple Developer аккаунт).',
+            'info'
+          );
+
+          console.log('Pass data:', data.pass);
+
+          // Если у вас есть готовый .pkpass файл, раскомментируйте:
+          // window.location.href = `/passes/${currentUser.qr_token}.pkpass`;
+        } else {
+          showMessage(data.error || 'Не удалось получить данные карты', 'error');
+        }
+      } catch (err) {
+        showMessage('Ошибка получения данных карты', 'error');
+      }
+    }
+
+    // Сохраняем токен в localStorage для восстановления после перезагрузки
+    window.addEventListener('beforeunload', () => {
+      if (currentUser) {
+        try { localStorage.setItem('cafe_qr_token', currentUser.qr_token); } catch (e) {}
+      }
+    });
+
+    // При загрузке проверяем, есть ли сохранённый токен
+    (async function init() {
+      try {
+        const token = localStorage.getItem('cafe_qr_token');
+        if (token) {
+          // Пытаемся загрузить карту по токену
+          const cardRes = await fetch(`/api/card/${token}`);
+          if (cardRes.ok) {
+            const card = await cardRes.json();
+            const qrRes = await fetch(`/api/qr/${token}`);
+            const qr = await qrRes.json();
+            currentUser = { qr_token: token, name: card.name };
+            authSection.style.display = 'none';
+            cardSection.classList.remove('hidden');
+            document.getElementById('qr-image').src = qr.qr_image;
+            renderStamps(card.stamps, card.has_free_coffee);
+            renderWalletStamps(card.stamps, card.has_free_coffee);
+            document.getElementById('stamps-val').textContent = card.stamps;
+            document.getElementById('stamp-count').textContent = `Печатей: ${card.stamps}/6`;
+            if (card.has_free_coffee) {
+              document.getElementById('free-badge').classList.remove('hidden');
+              document.getElementById('wallet-free').classList.remove('hidden');
+            }
+          }
+        }
+      } catch (e) {
+        // Игнорируем ошибку инициализации
+      }
+    })();
+  </script>
+</body>
+</html>

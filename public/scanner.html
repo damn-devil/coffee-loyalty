@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Кофейня — Сканер баристы</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+</head>
+<body>
+  <div class="container">
+    <nav class="nav">
+      <a href="/">Карта лояльности</a>
+      <a href="#" class="active">Сканер</a>
+      <a href="#" onclick="logout()" style="margin-left:auto;">Выйти</a>
+    </nav>
+
+    <div class="card scanner-container">
+      <h1>📷 Сканер QR-кода</h1>
+      <p class="scanner-hint">Попросите клиента показать QR-код из приложения</p>
+
+      <div id="message" class="message"></div>
+
+      <div id="reader"></div>
+
+      <button class="btn secondary mt-20" onclick="toggleScanner()">
+        <span id="btn-text">Остановить сканирование</span>
+      </button>
+
+      <div class="scan-result" id="scan-result">
+        <h3 id="result-title">Сканирование...</h3>
+        <div class="scan-user" id="result-user"></div>
+        <div class="result-stamps" id="result-stamps"></div>
+        <p id="result-message" style="text-align:center; font-weight:600;"></p>
+        <button class="btn secondary mt-20" onclick="closeResult()">Закрыть</button>
+      </div>
+
+      <div class="mt-20 text-center" style="font-size:14px; color:#666;">
+        Ручной ввод токена:<br>
+        <input type="text" id="manual-token" placeholder="Введите QR-токен" style="margin-top:8px; padding:8px; border-radius:8px; border:1px solid var(--coffee-light); width:200px;">
+        <button class="btn secondary" style="width:auto; margin-top:10px; padding:8px 20px;" onclick="scanManual()">Сканировать вручную</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let html5QrCode = null;
+    let isScanning = false;
+    let lastScannedToken = null;
+    let lastScanTime = 0;
+
+    const messageEl = document.getElementById('message');
+    const scanResult = document.getElementById('scan-result');
+    const btnText = document.getElementById('btn-text');
+
+    function showMessage(text, type = 'info') {
+      messageEl.textContent = text;
+      messageEl.className = `message ${type}`;
+      messageEl.style.display = 'block';
+      setTimeout(() => { messageEl.style.display = 'none'; }, 4000);
+    }
+
+    function showResult(title, user, stamps, freeCoins, message, isFree) {
+      document.getElementById('result-title').textContent = title;
+      document.getElementById('result-user').textContent = user ? `Клиент: ${escapeHtml(user)}` : 'Неизвестный клиент';
+      document.getElementById('result-message').textContent = message;
+
+      const stampsContainer = document.getElementById('result-stamps');
+      stampsContainer.innerHTML = '';
+      const needed = 6;
+      for (let i = 1; i <= needed; i++) {
+        const s = document.createElement('div');
+        s.className = 'result-stamp';
+        if (i <= stamps) {
+          s.classList.add('filled');
+          s.textContent = '✓';
+        }
+        stampsContainer.appendChild(s);
+      }
+
+      scanResult.classList.add('show');
+      scanResult.style.borderColor = isFree ? 'var(--green)' : 'var(--coffee-light)';
+      document.getElementById('result-title').style.color = isFree ? 'var(--green)' : 'var(--coffee-dark)';
+    }
+
+    function closeResult() {
+      scanResult.classList.remove('show');
+      setTimeout(() => {
+        scanResult.style.display = 'none';
+      }, 400);
+    }
+
+    // Экранирование HTML для защиты от XSS
+    function escapeHtml(text) {
+      if (!text) return '';
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    async function startScanner() {
+      if (isScanning) return;
+      try {
+        html5QrCode = new HTML5Qrcode("reader");
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          {
+            fps: 10,
+            qrbox: { width: 250, height: 250 },
+          },
+          (decodedText) => {
+            handleScan(decodedText);
+          },
+          (errorMessage) => {
+            // Ошибки сканирования игнорируются (нормальная работа)
+          }
+        );
+        isScanning = true;
+        btnText.textContent = 'Остановить сканирование';
+        showMessage('Камера запущена. Наведите на QR-код.', 'info');
+      } catch (err) {
+        console.error(err);
+        showMessage('Не удалось запустить камеру. Используйте ручной ввод.', 'error');
+      }
+    }
+
+    async function stopScanner() {
+      if (!isScanning || !html5QrCode) return;
+      try {
+        await html5QrCode.stop();
+        html5QrCode.clear();
+        html5QrCode = null;
+        isScanning = false;
+        btnText.textContent = 'Запустить сканирование';
+        showMessage('Сканер остановлен.', 'info');
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function toggleScanner() {
+      if (isScanning) stopScanner();
+      else startScanner();
+    }
+
+    // Обработка отсканированного QR
+    async function handleScan(decodedText) {
+      // Дедупликация: не обрабатывать тот же токен чаще 1 раза в 3 секунды
+      const now = Date.now();
+      if (decodedText === lastScannedToken && now - lastScanTime < 3000) {
+        return;
+      }
+      lastScannedToken = decodedText;
+      lastScanTime = now;
+
+      let token = null;
+      try {
+        // QR может содержать JSON или просто строку токена
+        const parsed = JSON.parse(decodedText);
+        if (parsed.token) {
+          token = parsed.token;
+        }
+      } catch (e) {
+        // Если не JSON, считаем что это сам токен
+        token = decodedText.trim();
+      }
+
+      if (!token) {
+        showMessage('Неверный формат QR-кода', 'error');
+        return;
+      }
+
+      await performScan(token);
+    }
+
+    async function scanManual() {
+      const input = document.getElementById('manual-token');
+      const token = input.value.trim();
+      if (!token) {
+        showMessage('Введите токен', 'error');
+        return;
+      }
+      await performScan(token);
+    }
+
+    async function performScan(token) {
+      try {
+        const res = await fetch('/api/scan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          showMessage(data.error || 'Ошибка сканирования', 'error');
+          return;
+        }
+
+        if (data.free) {
+          showResult(
+            '🎁 Бесплатный кофе!',
+            data.user.name,
+            data.stamps,
+            data.free_coffees,
+            data.message,
+            true
+          );
+        } else {
+          showResult(
+            '✓ Печать добавлена',
+            data.user.name,
+            data.stamps,
+            data.free_coffees,
+            data.message,
+            false
+          );
+        }
+
+        showMessage(data.message, 'success');
+      } catch (err) {
+        showMessage('Ошибка соединения с сервером', 'error');
+      }
+    }
+
+    // Запускаем сканер при загрузке
+    window.addEventListener('load', () => {
+      startScanner();
+    });
+
+    // Останавливаем при уходе со страницы
+    window.addEventListener('beforeunload', () => {
+      if (html5QrCode) {
+        html5QrCode.stop().catch(() => {});
+      }
+    });
+  </script>
+</body>
+</html>

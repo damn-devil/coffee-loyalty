@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Кофейня — Вход баристы</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <div class="card" style="max-width: 400px; margin: 60px auto;">
+      <h1 style="text-align:center; color:var(--coffee-dark); margin-bottom:8px;">☕ Кофейня</h1>
+      <p style="text-align:center; color:#666; font-size:14px; margin-bottom:30px;">Вход для баристы</p>
+
+      <div id="message" class="message"></div>
+
+      <div class="form-group">
+        <label for="username">Логин</label>
+        <input type="text" id="username" placeholder="Логин" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label for="password">Пароль</label>
+        <input type="password" id="password" placeholder="Пароль" autocomplete="current-password">
+      </div>
+      <button class="btn" onclick="login()">Войти</button>
+
+      <p style="text-align:center; margin-top:18px; font-size:13px; color:#666;">
+        Логин по умолчанию: <b>admin</b> · Пароль: <b>admin123</b><br>
+        <small>Обязательно смените пароль через переменные окружения!</small>
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const messageEl = document.getElementById('message');
+
+    function showMessage(text, type = 'error') {
+      messageEl.textContent = text;
+      messageEl.className = `message ${type}`;
+      messageEl.style.display = 'block';
+    }
+
+    async function login() {
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value.trim();
+
+      if (!username || !password) {
+        showMessage('Введите логин и пароль');
+        return;
+      }
+
+      try {
+        // Получаем CSRF-токен
+        const csrfRes = await fetch('/api/csrf-token');
+        const csrfData = await csrfRes.json();
+
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': csrfData.csrfToken,
+          },
+          body: JSON.stringify({ username, password }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          showMessage(data.error || 'Неверный логин или пароль');
+          return;
+        }
+
+        window.location.href = data.redirect || '/scanner';
+      } catch (err) {
+        showMessage('Ошибка соединения с сервером');
+      }
+    }
+
+    // Вход по Enter
+    document.getElementById('password').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') login();
+    });
+  </script>
+</body>
+</html>
